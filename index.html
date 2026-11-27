@@ -759,7 +759,7 @@ async function voiceSend(text){
   VC.busy=true;voiceStatus("🧠 AI ĐANG XỬ LÝ");$("#vstart").disabled=true;
   const ai=$("#vaien"),vi=$("#vaivi");if(ai)ai.textContent="Đang tạo câu trả lời…";if(vi)vi.textContent="Đang dịch và giải thích…";
   try{
-    const res=await fetch("/.netlify/functions/ai-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,history:VC.history.slice(-8),level:typeof LV==="function"?RK[LV(S.xp).l]:"Beginner"})});
+    const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,history:VC.history.slice(-8),level:typeof LV==="function"?RK[LV(S.xp).l]:"Beginner"})});
     if(!res.ok)throw new Error("HTTP "+res.status);
     const data=await res.json();
     VC.lastEN=data.english||data.reply||"";VC.lastVI=data.vietnamese||"";
