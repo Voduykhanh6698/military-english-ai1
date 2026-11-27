@@ -342,10 +342,11 @@ function mt(){shell(`<div class=cols><div>`+G.l.map(i=>`<button class="opt ${G.d
 function pk(i,side){if(G.d.includes(i))return;if(!side){G.a=i;return mt()}if(G.a==null)return;if(G.a===i){G.d.push(i);add(5);G.a=null;if(G.d.length===G.q.length){inc("match");add(30);return end("Hoàn thành! +30 XP",match)}}else{G.a=null;toast("Chưa đúng")}mt()}
 // Ghép câu
 function sent(){G={q:shuffle(SN).slice(0,6),i:0};sn()}
-function sn(){if(G.i>=G.q.length)return end("Bạn đã ghép xong các câu!",sent);G.w=shuffle(G.q[G.i][0].split(" ").map((x,i)=>({x,i})));G.a=[];sd()}
-function sd(){const f=i=>G.w.find(k=>k.i===i);shell(`<div class=card>${G.q[G.i][1]}</div><div class=ans>`+G.a.map(i=>`<button class=chip onclick="un(${i})">${f(i).x}</button>`).join("")+`</div><div class=chips>`+G.w.filter(k=>!G.a.includes(k.i)).map(k=>`<button class=chip onclick="pw(${k.i})">${k.x}</button>`).join("")+`</div><div class=row><button class=pri onclick="chk()">Kiểm tra</button></div>`,`Câu ${G.i+1}/${G.q.length}`)}
-function pw(i){G.a.push(i);sd()}function un(i){G.a=G.a.filter(x=>x!==i);sd()}
-function chk(){const t=G.a.map(i=>G.w.find(k=>k.i===i).x).join(" ");if(t===G.q[G.i][0]){inc("sent");add(20);toast("Chính xác! +20 XP");G.i++;sn()}else toast("Chưa đúng, thử lại")}
+function sn(){if(G.i>=G.q.length)return end("Bạn đã ghép xong các câu!",sent);G.w=shuffle(G.q[G.i][0].trim().split(/\s+/).map((x,i)=>({x,i})));G.a=[];G.tries=0;sd()}
+function sd(){const f=i=>G.w.find(k=>k.i===i);shell(`<div class=card><b>🇻🇳 Dịch câu:</b><br>${esc(G.q[G.i][1])}<small>Chọn các từ theo đúng thứ tự. Có thể chạm từ trong câu để bỏ ra.</small></div><div class=ans>`+G.a.map(i=>`<button class=chip onclick="un(${i})">${esc(f(i).x)}</button>`).join("")+`</div><div class=chips>`+G.w.filter(k=>!G.a.includes(k.i)).map(k=>`<button class=chip onclick="pw(${k.i})">${esc(k.x)}</button>`).join("")+`</div><div class=row><button onclick="G.a=[];sd()">↺ Làm lại</button><button class=pri onclick="chk()">Kiểm tra</button></div><div id=sentfeedback></div>`,`Câu ${G.i+1}/${G.q.length}`)}
+function pw(i){if(G.a.includes(i))return;G.a.push(i);sd()}function un(i){G.a=G.a.filter(x=>x!==i);sd()}
+function sentNorm(x){return String(x).toLowerCase().replace(/[’']/g,"'").replace(/[.,!?;:]/g,"").replace(/\s+/g," ").trim()}
+function chk(){const t=G.a.map(i=>G.w.find(k=>k.i===i).x).join(" "),answer=G.q[G.i][0];G.tries=(G.tries||0)+1;if(sentNorm(t)===sentNorm(answer)){inc("sent");add(20);toast("Chính xác! +20 XP");G.i++;sn()}else{const fb=document.getElementById("sentfeedback");if(fb)fb.innerHTML=`<div class=card>❌ Chưa đúng thứ tự. <small>Kiểm tra vị trí từ, đặc biệt chủ ngữ, động từ và trạng từ. Bạn có thể bấm “Làm lại”.</small></div>`;toast("Chưa đúng, hãy thử sắp xếp lại")}}
 // Đánh vần
 function spell(){G={q:shuffle(pool()).slice(0,10),i:0};sp()}
 function sp(){if(G.i>=G.q.length)return end("Hết lượt đánh vần!",spell);const w=G.q[G.i];shell(`<div class="card big">${w.vi}<small>${w.en.replace(/[a-z]/gi,"_ ")}<br>bắt đầu bằng "${w.en[0]}"</small></div><input id=in autocomplete=off autocapitalize=off><div class=row><button class=pri onclick="sc()">Kiểm tra</button></div>`,`Từ ${G.i+1}/${G.q.length}`);const e=$("#in");e.focus();e.onkeydown=k=>{if(k.key==="Enter")sc()}}
@@ -787,40 +788,43 @@ function voiceReplay(){if(VC.lastEN)voiceSpeak(VC.lastEN);else toast("Chưa có 
 function voiceStop(){VC.active=false;VC.busy=false;try{if(VC.recognition){VC.recognition._manualStop=true;VC.recognition.stop()}}catch(e){}try{speechSynthesis.cancel()}catch(e){}voiceStatus("Đã dừng hội thoại");$("#vstart")&&($("#vstart").disabled=false);$("#vpulse")?.classList.remove("on")}
 function voiceListenToggle(){VC.autoListen=!VC.autoListen;toast(VC.autoListen?"Đã bật nghe tự động":"Đã tắt nghe tự động")}
 
-// ===== MỞ RỘNG KHO TỪ VỰNG: mục tiêu 3.000 từ =====
+// ===== MỞ RỘNG KHO TỪ VỰNG: mục tiêu 5.000 từ =====
 // Nạp danh sách Oxford-based có bản dịch tiếng Việt; lọc nội dung không phù hợp,
 // giữ nguyên tiến độ học và tự gộp từ trùng trong kho hiện có.
-const VOCAB3000_URL="https://raw.githubusercontent.com/dnizfor/vocabulary-flashcard-dataset/main/data/data.json";
-async function loadVocab3000(){
-  const target=3000;
+const VOCAB5000_URL="https://raw.githubusercontent.com/dnizfor/vocabulary-flashcard-dataset/main/data/data.json";
+async function loadVocab5000(){
+  const target=5000;
   if(W.length>=target){return}
   let data=null;
   try{
-    const cached=localStorage.getItem("me_vocab3000_cache");
+    const cached=localStorage.getItem("me_vocab5000_cache");
     if(cached){data=JSON.parse(cached)}
   }catch(e){}
   if(!Array.isArray(data)){
     try{
-      const r=await fetch(VOCAB3000_URL,{cache:"force-cache"});
-      if(!r.ok)throw Error("fetch");
+      const r=await fetch(VOCAB5000_URL,{cache:"no-cache"});
+      if(!r.ok)throw Error("HTTP "+r.status);
       data=await r.json();
-      try{localStorage.setItem("me_vocab3000_cache",JSON.stringify(data))}catch(e){}
+      if(!Array.isArray(data))data=data.words||data.data||data.items||[];
+      if(!Array.isArray(data)||!data.length)throw Error("Dataset không đúng định dạng");
+      try{localStorage.setItem("me_vocab5000_cache",JSON.stringify(data))}catch(e){}
     }catch(e){
-      toast("Không tải được gói 3.000 từ khi ngoại tuyến");
+      toast("Không tải được gói từ vựng. Kiểm tra mạng rồi tải lại ứng dụng.");
       return;
     }
-  }
+  }else if(!data.length){data=null;}
+  if(!Array.isArray(data)||!data.length){toast("Dữ liệu từ điển lưu sẵn bị lỗi. Cần kết nối mạng để tải lại.");return;}
   const blocked=/\b(gun|rifle|pistol|firearm|ammunition|ammo|bomb|grenade|explosive|detonator|weapon|shoot|shooting|sniper|kill|killing|assassinate|attack|assault|combat|battle|warfare|strike|target|munition|sword|knife|blade|taser|poison|drug|cocaine|heroin|meth|marijuana|cannabis|suicide|self[- ]harm)\b/i;
   const levelMap={A1:1,A2:2,B1:3,B2:4,C1:5,C2:6};
   const topic="oxford";
-  T[topic]=["Oxford-based · từ thông dụng",""];
+  T[topic]=["Kho 5.000 từ · từ thông dụng",""];
   if(typeof TI!=="undefined")TI[topic]="📚";
   const seen=new Set(W.map(w=>w.en.toLowerCase()));
   let added=0;
   for(const item of data){
     if(W.length>=target)break;
-    const en=String(item.word||"").trim(), vi=(item.translations||[]).find(x=>x.language==="vi");
-    const meaning=String(vi?.translation||"").trim();
+    const en=String(item.word||item.term||item.en||"").trim(), translations=Array.isArray(item.translations)?item.translations:[], vi=translations.find(x=>x.language==="vi"||x.lang==="vi");
+    const meaning=String(vi?.translation||vi?.text||item.vi||item.meaning||"").trim();
     if(!en||!meaning||blocked.test(en)||seen.has(en.toLowerCase())||en.length>45)continue;
     if(/^[^a-z]+$/i.test(en))continue;
     const lv=levelMap[item.level]||3;
@@ -833,5 +837,5 @@ async function loadVocab3000(){
   }
 }
 
-applyTh();home();loadVocab3000();
+applyTh();home();loadVocab5000();
 </script></body></html>
