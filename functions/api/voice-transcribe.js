@@ -12,8 +12,13 @@ export async function onRequestPost({ request, env }) {
 
   const upload = new FormData();
   upload.append("file", audio, audio.name || "speech.webm");
-  upload.append("model", "whisper-1");
-  upload.append("language", language);
+  upload.append("model", "gpt-transcribe");
+  const prompts = {
+    lo: "ກະລຸນາຖອດສຽງພາສາລາວເປັນອັກສອນລາວ. ຢ່າແປເປັນພາສາອື່ນ.",
+    en: "Transcribe the spoken English faithfully in English.",
+    vi: "Chép lại chính xác lời nói tiếng Việt bằng tiếng Việt."
+  };
+  upload.append("prompt", prompts[language]);
   upload.append("response_format", "json");
   try {
     const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {
