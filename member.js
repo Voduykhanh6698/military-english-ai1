@@ -140,7 +140,6 @@
   async function syncProfile() {
     if (!activeUser || !client || loading) return;
     const nickname = currentNick();
-    if (!nickname) return;
     loading = true;
     const s = state();
     const thisWeek = week();
