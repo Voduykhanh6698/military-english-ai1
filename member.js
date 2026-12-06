@@ -8,6 +8,8 @@
   let loading = false;
   let started = false;
   let loadedUserId = null;
+  let leaderboardRefreshAt = 0;
+  let leaderboardLoading = false;
   const week = () => typeof window.wk === "function" ? String(window.wk()) : "";
   const state = () => typeof window.getMemberState === "function" ? window.getMemberState() || {} : {};
   const currentNick = () => (localStorage.getItem("me-nickname") || "").trim().slice(0, 24);
@@ -53,6 +55,10 @@
       client = window.supabase.createClient(config.url, config.key, {
         auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
       });
+      if (!window.__memberLeaderboardTimer) {
+        window.__memberLeaderboardTimer = window.setInterval(refreshLeaderboardIfDue, 60_000);
+        document.addEventListener("visibilitychange", refreshLeaderboardIfDue);
+      }
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
       setSignedIn(data.session?.user || null);
@@ -168,14 +174,23 @@
       if (progressResult.error) throw progressResult.error;
       const { error } = scoreResult;
       if (error) throw error;
+      if (nickname && document.querySelector(".bk")) await refreshLeaderboard(true);
     } catch (error) {
       console.warn("Score sync failed", error?.message || error);
     } finally { loading = false; }
   }
 
+  function refreshLeaderboardIfDue() {
+    if (document.visibilityState !== "visible" || !activeUser || !document.querySelector(".bk")) return;
+    if (Date.now() - leaderboardRefreshAt >= 60 * 60 * 1000) refreshLeaderboard(true);
+  }
+
   async function refreshLeaderboard(force = false) {
     if (!client || !activeUser) return;
+    if (leaderboardLoading) return;
     if (!force && !document.querySelector(".bk")) return;
+    if (!force && Date.now() - leaderboardRefreshAt < 60 * 60 * 1000) return;
+    leaderboardLoading = true;
     const context = typeof window.getBoardContext === "function" ? window.getBoardContext() : { course: "en", period: "xp" };
     const lao = context.course === "lo";
     const weekColumn = lao ? "lao_week_key" : "week_key";
@@ -187,6 +202,7 @@
       if (context.period === "w") query = query.eq(weekColumn, week());
       const { data, error } = await query;
       if (error) throw error;
+      leaderboardRefreshAt = Date.now();
       const rows = (data || []).map((row) => ({
         id: row.user_id, nick: row.nickname, av: row.avatar, xp: row.xp,
         wxp: row.weekly_xp, wk: row.week_key, laoXP: row.lao_xp,
@@ -197,7 +213,7 @@
     } catch (error) {
       status("Chưa tải được bảng xếp hạng. Hãy kiểm tra bảng member_scores trong Supabase.");
       console.warn("Leaderboard query failed", error?.message || error);
-    }
+    } finally { leaderboardLoading = false; }
   }
 
   function open() {
