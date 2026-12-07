@@ -15,9 +15,14 @@
   const currentNick = () => (localStorage.getItem("me-nickname") || "").trim().slice(0, 24);
 
   function setSignedIn(user) {
+    const previousId = activeUser?.id || null;
     activeUser = user || null;
     if (typeof window.setMemberStatus === "function") window.setMemberStatus(activeUser?.id || null);
     const loggedIn = Boolean(activeUser);
+    if (previousId !== activeUser?.id) {
+      leaderboardRefreshAt = 0;
+      leaderboardLoading = false;
+    }
     if ($("member-fields")) $("member-fields").style.display = loggedIn ? "none" : "block";
     if ($("member-signin-buttons")) $("member-signin-buttons").style.display = loggedIn ? "none" : "flex";
     if ($("member-signed-in")) $("member-signed-in").style.display = loggedIn ? "block" : "none";
@@ -30,7 +35,11 @@
         loadedUserId = activeUser.id;
         restoreProgress();
       }
-    } else loadedUserId = null;
+      if (document.querySelector(".bk")) window.setTimeout(() => refreshLeaderboard(true), 0);
+    } else {
+      loadedUserId = null;
+      if (typeof window.lbd === "function" && document.querySelector(".bk")) window.lbd();
+    }
   }
 
   async function loadSupabase() {
@@ -92,11 +101,25 @@
       return;
     }
     if (result.error) {
-      status(action === "signup" ? "Chưa tạo được tài khoản. Hãy kiểm tra email hoặc thử lại sau." : "Chưa đăng nhập được. Hãy kiểm tra thông tin rồi thử lại.");
+      const code = String(result.error.code || "").toLowerCase();
+      const message = String(result.error.message || "").toLowerCase();
+      if (action === "signup" && (code.includes("already") || message.includes("already registered") || message.includes("already been registered"))) {
+        status("Email này đã có tài khoản. Hãy dùng nút Đăng nhập.");
+      } else if (action === "signup" && (code.includes("weak_password") || message.includes("password"))) {
+        status("Mật khẩu cần có ít nhất 8 ký tự và khó đoán hơn.");
+      } else if (action === "signup" && (code.includes("email") || message.includes("email"))) {
+        status("Email chưa đúng định dạng hoặc chưa được hệ thống chấp nhận.");
+      } else if (action !== "signup" && (code === "email_not_confirmed" || message.includes("email not confirmed"))) {
+        status("Hãy mở email xác nhận tài khoản trước khi đăng nhập.");
+      } else if (action !== "signup" && (code === "invalid_credentials" || message.includes("invalid login credentials"))) {
+        status("Email hoặc mật khẩu chưa đúng.");
+      } else {
+        status(action === "signup" ? "Chưa tạo được tài khoản. Hãy kiểm tra email hoặc thử lại sau." : "Chưa đăng nhập được. Hãy kiểm tra thông tin rồi thử lại.");
+      }
       return;
     }
     if (action === "signup" && !result.data.session) {
-      status("Tài khoản đã gửi yêu cầu xác nhận. Hãy kiểm tra email để hoàn tất.");
+      status("Đã tạo tài khoản. Hãy mở email xác nhận, sau đó quay lại bấm Đăng nhập.");
       return;
     }
     setSignedIn(result.data.user);
@@ -128,9 +151,11 @@
         const profile = { name: current.name, unit: current.unit, avPhoto: current.avPhoto };
         const merged = { ...current, ...data.learning_state, ...profile };
         if (JSON.stringify(current) !== JSON.stringify(merged)) {
-          localStorage.setItem("me", JSON.stringify(merged));
-          window.location.reload();
-          return;
+          if (typeof window.restoreMemberState === "function") {
+            window.restoreMemberState(merged);
+          } else {
+            localStorage.setItem("me", JSON.stringify(merged));
+          }
         }
         status("Đã khôi phục tiến độ học. Biệt danh của bạn chỉ hiện trên bảng xếp hạng.");
       } else status("Tiến độ trên thiết bị sẽ được lưu riêng vào tài khoản này.");
@@ -198,6 +223,7 @@
     try {
       let query = client.from("member_scores")
         .select("user_id,nickname,avatar,xp,weekly_xp,week_key,lao_xp,lao_weekly_xp,lao_week_key,streak")
+        .not("nickname", "is", null).neq("nickname", "")
         .order(scoreColumn, { ascending: false }).limit(20);
       if (context.period === "w") query = query.eq(weekColumn, week());
       const { data, error } = await query;
