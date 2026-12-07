@@ -12,7 +12,15 @@
   let leaderboardLoading = false;
   const week = () => typeof window.wk === "function" ? String(window.wk()) : "";
   const state = () => typeof window.getMemberState === "function" ? window.getMemberState() || {} : {};
-  const currentNick = () => (localStorage.getItem("me-nickname") || "").trim().slice(0, 24);
+  const profileNameKey = (userId) => `leaderboard-pending-profile-name:${userId}`;
+  const pendingProfileName = () => activeUser ? localStorage.getItem(profileNameKey(activeUser.id)) || "" : "";
+  let syncPending = false;
+
+  function publishProfileName(name) {
+    if (!activeUser || !name) return;
+    localStorage.setItem(profileNameKey(activeUser.id), name);
+    queueSync();
+  }
 
   function setSignedIn(user) {
     const previousId = activeUser?.id || null;
@@ -27,18 +35,18 @@
     if ($("member-signin-buttons")) $("member-signin-buttons").style.display = loggedIn ? "none" : "flex";
     if ($("member-signed-in")) $("member-signed-in").style.display = loggedIn ? "block" : "none";
     if ($("member-summary")) $("member-summary").textContent = loggedIn
-      ? "Đã đăng nhập. Tiến độ học được lưu riêng; chỉ biệt danh và điểm hiện trên bảng xếp hạng."
-      : "Đăng nhập để đồng bộ điểm học và xem bảng xếp hạng. Hãy dùng biệt danh, không dùng tên thật.";
+      ? "Đã đăng nhập. Bạn có thể cập nhật tên hiển thị trên bảng xếp hạng từ Hồ sơ."
+      : "Đăng nhập để đồng bộ điểm học và xem bảng xếp hạng.";
     if (loggedIn) {
       status("Đã đăng nhập. Đang khôi phục tiến độ học riêng tư...");
       if (loadedUserId !== activeUser.id) {
         loadedUserId = activeUser.id;
         restoreProgress();
       }
-      if (document.querySelector(".bk")) window.setTimeout(() => refreshLeaderboard(true), 0);
+      if ($("member-leaderboard")) window.setTimeout(() => refreshLeaderboard(true), 0);
     } else {
       loadedUserId = null;
-      if (typeof window.lbd === "function" && document.querySelector(".bk")) window.lbd();
+      if (typeof window.lbd === "function" && $("member-leaderboard")) window.lbd();
     }
   }
 
@@ -135,7 +143,8 @@
 
   function queueSync() {
     clearTimeout(timer);
-    if (!activeUser || !client || loading) return;
+    if (!activeUser || !client) return;
+    if (loading) { syncPending = true; return; }
     timer = setTimeout(syncProfile, 800);
   }
 
@@ -165,7 +174,7 @@
             localStorage.setItem("me", JSON.stringify(merged));
           }
         }
-        status("Đã khôi phục tiến độ học. Biệt danh của bạn chỉ hiện trên bảng xếp hạng.");
+        status("Đã khôi phục tiến độ học.");
       } else status("Tiến độ trên thiết bị sẽ được lưu riêng vào tài khoản này.");
     } catch (error) {
       status("Chưa khôi phục được tiến độ. Hãy kiểm tra bảng member_progress trong Supabase.");
@@ -178,13 +187,13 @@
 
   async function syncProfile() {
     if (!activeUser || !client || loading) return;
-    const nickname = currentNick();
+    const userId = activeUser.id;
+    const profileName = pendingProfileName();
+    syncPending = false;
     loading = true;
     const s = state();
     const thisWeek = week();
-    const row = {
-      user_id: activeUser.id,
-      nickname,
+    const scores = {
       avatar: String(s.av || "🙂").slice(0, 12),
       xp: Math.max(0, Math.floor(Number(s.xp) || 0)),
       weekly_xp: s.wk === thisWeek ? Math.max(0, Math.floor(Number(s.wxp) || 0)) : 0,
@@ -196,32 +205,41 @@
       updated_at: new Date().toISOString()
     };
     try {
+      const leaderboard = client.from("member_scores");
+      const scoreRequest = profileName
+        ? leaderboard.upsert({ ...scores, user_id: userId, nickname: profileName }, { onConflict: "user_id" })
+        : leaderboard.update(scores).eq("user_id", userId);
       const [progressResult, scoreResult] = await Promise.all([
         client.from("member_progress").upsert({
-          user_id: activeUser.id,
+          user_id: userId,
           learning_state: privateLearningState(),
           updated_at: new Date().toISOString()
         }, { onConflict: "user_id" }),
-        currentNick() ? client.from("member_scores").upsert(row, { onConflict: "user_id" }) : Promise.resolve({ error: null })
+        scoreRequest
       ]);
-      if (progressResult.error) throw progressResult.error;
       const { error } = scoreResult;
       if (error) throw error;
-      if (nickname && document.querySelector(".bk")) await refreshLeaderboard(true);
+      const key = profileNameKey(userId);
+      if (profileName && localStorage.getItem(key) === profileName) localStorage.removeItem(key);
+      if (progressResult.error) throw progressResult.error;
+      if (activeUser?.id === userId && $("member-leaderboard")) await refreshLeaderboard(true);
     } catch (error) {
       console.warn("Score sync failed", error?.message || error);
-    } finally { loading = false; }
+    } finally {
+      loading = false;
+      if (syncPending) queueSync();
+    }
   }
 
   function refreshLeaderboardIfDue() {
-    if (document.visibilityState !== "visible" || !activeUser || !document.querySelector(".bk")) return;
+    if (document.visibilityState !== "visible" || !activeUser || !$("member-leaderboard")) return;
     if (Date.now() - leaderboardRefreshAt >= 60 * 60 * 1000) refreshLeaderboard(true);
   }
 
   async function refreshLeaderboard(force = false) {
     if (!client || !activeUser) return;
     if (leaderboardLoading) return;
-    if (!force && !document.querySelector(".bk")) return;
+    if (!$("member-leaderboard")) return;
     if (!force && Date.now() - leaderboardRefreshAt < 60 * 60 * 1000) return;
     leaderboardLoading = true;
     const context = typeof window.getBoardContext === "function" ? window.getBoardContext() : { course: "en", period: "xp" };
@@ -236,6 +254,7 @@
       if (context.period === "w") query = query.eq(weekColumn, week());
       const { data, error } = await query;
       if (error) throw error;
+      if (!$("member-leaderboard")) return;
       leaderboardRefreshAt = Date.now();
       const rows = (data || []).map((row) => ({
         id: row.user_id, nick: row.nickname, av: row.avatar, xp: row.xp,
@@ -252,26 +271,11 @@
 
   function open() {
     if ($("member-dialog")) $("member-dialog").style.display = "flex";
-    const holder = $("member-dialog");
-    if (holder && !$("member-nickname")) {
-      const input = document.createElement("input");
-      input.id = "member-nickname"; input.maxLength = 24; input.autocomplete = "nickname";
-      input.placeholder = "Biệt danh công khai (không dùng tên thật)";
-      input.value = currentNick();
-      input.addEventListener("change", () => {
-        const nick = input.value.trim().slice(0, 24);
-        localStorage.setItem("me-nickname", nick);
-        if (nick) { status("Đã lưu biệt danh trên thiết bị."); queueSync(); }
-      });
-      const anchor = $("member-status");
-      holder.querySelector("div")?.insertBefore(input, anchor || null);
-    }
-    if (activeUser) status("Đã đăng nhập. Dùng biệt danh riêng để xuất hiện trên bảng xếp hạng.");
+    if (activeUser) status("Đã đăng nhập. Mở Hồ sơ để cập nhật tên trên bảng xếp hạng.");
   }
   function close() { if ($("member-dialog")) $("member-dialog").style.display = "none"; }
 
-  window.MemberCloud = { open, close, auth, queueSync, manager: () => status("Chức năng quản lý dành riêng cho chủ ứng dụng.") };
-  window.getMemberNickname = currentNick;
+  window.MemberCloud = { open, close, auth, queueSync, publishProfileName, manager: () => status("Chức năng quản lý dành riêng cho chủ ứng dụng.") };
   window.refreshLeaderboard = refreshLeaderboard;
   window.addEventListener("DOMContentLoaded", start, { once: true });
   if (document.readyState !== "loading") start();
