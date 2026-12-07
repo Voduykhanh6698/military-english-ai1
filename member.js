@@ -118,6 +118,14 @@
       }
       return;
     }
+    if (action === "signup" && result.data.user && Array.isArray(result.data.user.identities) && result.data.user.identities.length === 0) {
+      status("Email này đã có tài khoản. Hãy dùng nút Đăng nhập.");
+      return;
+    }
+    if (action === "signup" && !result.data.user) {
+      status("Chưa tạo được tài khoản. Hãy thử lại bằng một email khác.");
+      return;
+    }
     if (action === "signup" && !result.data.session) {
       status("Đã tạo tài khoản. Hãy mở email xác nhận, sau đó quay lại bấm Đăng nhập.");
       return;
