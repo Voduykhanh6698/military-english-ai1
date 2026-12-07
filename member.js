@@ -207,7 +207,7 @@
     try {
       const leaderboard = client.from("member_scores");
       const scoreRequest = profileName
-        ? leaderboard.upsert({ ...scores, user_id: userId, nickname: profileName }, { onConflict: "user_id" })
+        ? saveLeaderboardProfile(userId, profileName, scores)
         : leaderboard.update(scores).eq("user_id", userId);
       const [progressResult, scoreResult] = await Promise.all([
         client.from("member_progress").upsert({
@@ -220,15 +220,33 @@
       const { error } = scoreResult;
       if (error) throw error;
       const key = profileNameKey(userId);
-      if (profileName && localStorage.getItem(key) === profileName) localStorage.removeItem(key);
+      if (profileName && localStorage.getItem(key) === profileName) {
+        localStorage.removeItem(key);
+        if (activeUser?.id === userId) window.toast?.("Đã cập nhật tên trên bảng xếp hạng.");
+      }
       if (progressResult.error) throw progressResult.error;
       if (activeUser?.id === userId && $("member-leaderboard")) await refreshLeaderboard(true);
     } catch (error) {
+      if (profileName && activeUser?.id === userId && localStorage.getItem(profileNameKey(userId)) === profileName) {
+        window.toast?.("Chưa cập nhật được bảng xếp hạng. Mở lại ứng dụng để thử lại.");
+      }
       console.warn("Score sync failed", error?.message || error);
     } finally {
       loading = false;
       if (syncPending) queueSync();
     }
+  }
+
+  async function saveLeaderboardProfile(userId, name, scores) {
+    const fields = { ...scores, nickname: name };
+    // Update only mutable columns. An upsert also requests UPDATE on user_id.
+    const update = () => client.from("member_scores").update(fields).eq("user_id", userId);
+    const existing = await update().select("user_id");
+    if (existing.error || existing.data?.length) return existing;
+
+    const inserted = await client.from("member_scores").insert({ ...fields, user_id: userId });
+    if (inserted.error?.code === "23505") return update();
+    return inserted;
   }
 
   function refreshLeaderboardIfDue() {
