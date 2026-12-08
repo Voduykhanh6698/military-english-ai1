@@ -258,24 +258,43 @@ input{background:#fff;border:1px solid #b7dce2;box-shadow:inset 0 0 12px #53e0d0
 @media(prefers-reduced-motion:reduce){.home-welcome:before,.home-quick button:after,.ai-status:before{animation:none!important;transition:none!important}}
 
 
-/* Light course palette */
-body{
-  background-color:#eaf3fb;
-  background-image:
-    radial-gradient(ellipse at 5% 0%,#bfece7 0%,transparent 43%),
-    radial-gradient(ellipse at 97% 26%,#dcd8fb 0%,transparent 42%),
-    linear-gradient(160deg,#eaf7fa 0%,#edf1fb 63%,#e5f3f2 100%);
+/* Muted light palette */
+:root{
+  --bg:#c8d7d8;
+  --card:#dce5e2;
+  --tx:#142c35;
+  --mu:#405a64;
+  --ac:#175c69;
+  --ac2:#bfd5d4;
+  --line:#97b1b1;
+  --shadow:0 8px 21px #263f5420;
 }
+html{
+  min-height:100%;
+  background-color:var(--bg);
+  background-image:
+    radial-gradient(ellipse at 8% 4%,#9fbfba 0%,transparent 55%),
+    radial-gradient(ellipse at 96% 24%,#b2aecb 0%,transparent 51%),
+    linear-gradient(160deg,#cedcdb,#bfccd9 66%,#c3d5cf);
+  background-attachment:fixed;
+}
+body{min-height:100vh;background:transparent}
 .home-welcome{
-  background:linear-gradient(125deg,#173b77 0%,#22578d 44%,#147647 100%);
-  border-color:#578cc4;
+  background:linear-gradient(125deg,#203753,#295069 54%,#315e51);
+  border-color:#53788b;
   box-shadow:0 12px 26px #264d8438;
 }
+.home-welcome small{color:#deeeeb;opacity:1}
 .card{
-  background:linear-gradient(145deg,#fbfeff,#eaf5fc);
-  border-color:#bfd9e8;
-  border-left-color:#549bc5;
+  background:linear-gradient(145deg,#dfe8e6,#d0dedd);
+  border-color:#a5bcbf;
+  border-left-color:#53848f;
 }
+button{background:linear-gradient(145deg,#dce6e4,#cddcde);border-color:#9ab4b8}
+input,select,textarea{background:#dfe8e5;color:var(--tx);border-color:#9ab4b8}
+.opt{background:linear-gradient(125deg,#dfe8e7,#cddcde)}
+.pri{background:linear-gradient(115deg,#215c64,#2a7061)!important;color:#f0f5f0!important;box-shadow:0 4px 12px #20465338}
+.chip.on{background:#285d69;color:#f0f5f0}
 button.course-choice{
   margin-top:8px;
   padding:13px 15px;
@@ -287,39 +306,39 @@ button.course-choice{
 #app button.course-choice{border-left:4px solid #426ea4}
 button.course-choice small{color:#425b73;font-weight:500}
 button.course-choice,.home-quick button,#app .grid button{
-  --tile-start:#dcecfb;
-  --tile-end:#edf5ff;
-  --tile-border:#aecae4;
+  --tile-start:#b9cce0;
+  --tile-end:#d4dfe9;
+  --tile-border:#91aac1;
   background:linear-gradient(135deg,var(--tile-start),var(--tile-end));
   border-color:var(--tile-border);
 }
 button.course-lao,.home-quick button:nth-child(4n+2),#app .grid button:nth-child(4n+2){
-  --tile-start:#c8eee3;
-  --tile-end:#e6f7f1;
-  --tile-border:#9bccbd;
+  --tile-start:#acd0c3;
+  --tile-end:#c9dfd5;
+  --tile-border:#86ad9c;
 }
 #app button.course-lao{border-left-color:#29836c}
 .home-quick button:nth-child(4n+3),#app .grid button:nth-child(4n+3){
-  --tile-start:#e6def9;
-  --tile-end:#f3efff;
-  --tile-border:#c7b9e7;
+  --tile-start:#c4bbda;
+  --tile-end:#d9d3e6;
+  --tile-border:#a79bbd;
 }
 button.course-ranking,.home-quick button:nth-child(4n+4),#app .grid button:nth-child(4n+4){
-  --tile-start:#f9e5bc;
-  --tile-end:#fff3dc;
-  --tile-border:#dec28a;
+  --tile-start:#d8c399;
+  --tile-end:#e8dcc0;
+  --tile-border:#b8a277;
 }
 #app button.course-ranking{border-left-color:#b07620;text-align:center}
 .home-stats>div,.profile-stat{
-  background:linear-gradient(145deg,#d9eee8,#f0faf6);
-  border-color:#accfc5;
+  background:linear-gradient(145deg,#bfd9d0,#d6e7df);
+  border-color:#95b9ab;
 }
 .home-stats>div:nth-child(even),.profile-stat:nth-child(even){
-  background:linear-gradient(145deg,#e1e8fc,#f0f3ff);
-  border-color:#bccbed;
+  background:linear-gradient(145deg,#c5cfe7,#dae1ee);
+  border-color:#a2b2cd;
 }
-#app .home-profile-mini{background:linear-gradient(120deg,#dfebfa,#edf5fd);border-color:#adc8e5}
-#app .lao-ai-promo{background:linear-gradient(135deg,#cdeee5,#e5e2fc);border-color:#b0c5de}
+#app .home-profile-mini{background:linear-gradient(120deg,#c2d1e1,#d7e1e8);border-color:#a1b5c8}
+#app .lao-ai-promo{background:linear-gradient(135deg,#b9d8cc,#d0c8e2);border-color:#a2b3c3}
 .course-choice:focus-visible,.home-quick button:focus-visible,#app .grid button:focus-visible{
   outline:3px solid #24568e;
   outline-offset:2px;
