@@ -7,7 +7,9 @@
   let timer = 0;
   let loading = false;
   let started = false;
-  let loadedUserId = null;
+  let accountVersion = 0;
+  let progressReady = false;
+  let accountName = "";
   let leaderboardRefreshAt = 0;
   let leaderboardLoading = false;
   const week = () => typeof window.wk === "function" ? String(window.wk()) : "";
@@ -16,37 +18,68 @@
   const pendingProfileName = () => activeUser ? localStorage.getItem(profileNameKey(activeUser.id)) || "" : "";
   let syncPending = false;
 
-  function publishProfileName(name) {
-    if (!activeUser || !name) return;
-    localStorage.setItem(profileNameKey(activeUser.id), name);
-    queueSync();
+  const cleanName = (value) => typeof value === "string" ? value.trim().slice(0, 20) : "";
+  const signupName = () => $("member-display-name");
+
+  function updateLegacyNameForm() {
+    const form = $("member-legacy-name");
+    if (form) form.hidden = !activeUser || !progressReady || Boolean(accountName);
+  }
+
+  async function saveAccountName() {
+    if (!activeUser || !progressReady || accountName) return;
+    const name = cleanName($("member-existing-name")?.value);
+    if (!name) { status("Nhập tên hiển thị để xuất hiện trên bảng xếp hạng."); return; }
+    const version = accountVersion;
+    try {
+      const { data, error } = await client.auth.updateUser({ data: { leaderboard_name: name } });
+      if (version !== accountVersion) return;
+      if (error) throw error;
+      setSignedIn(data.user);
+    } catch {
+      if (version === accountVersion) status("Chưa lưu được tên tài khoản. Hãy thử lại.");
+    }
   }
 
   function setSignedIn(user) {
     const previousId = activeUser?.id || null;
+    const userId = user?.id || null;
+    const changed = previousId !== userId;
     activeUser = user || null;
-    if (typeof window.setMemberStatus === "function") window.setMemberStatus(activeUser?.id || null);
     const loggedIn = Boolean(activeUser);
-    if (previousId !== activeUser?.id) {
+    if (changed) {
+      ++accountVersion;
+      clearTimeout(timer);
+      loading = false;
+      progressReady = false;
+      syncPending = false;
+      accountName = cleanName(user?.user_metadata?.leaderboard_name) || cleanName(pendingProfileName());
+      window.switchMemberAccount?.(userId, accountName);
       leaderboardRefreshAt = 0;
       leaderboardLoading = false;
+      if ($("member-existing-name")) $("member-existing-name").value = "";
+      if ($("member-password")) $("member-password").value = "";
+    } else if (loggedIn) {
+      const name = cleanName(user.user_metadata?.leaderboard_name);
+      if (name && name !== accountName) {
+        accountName = name;
+        window.setAccountDisplayName?.(accountName);
+        queueSync();
+      }
     }
+    updateLegacyNameForm();
     if ($("member-fields")) $("member-fields").style.display = loggedIn ? "none" : "block";
     if ($("member-signin-buttons")) $("member-signin-buttons").style.display = loggedIn ? "none" : "flex";
     if ($("member-signed-in")) $("member-signed-in").style.display = loggedIn ? "block" : "none";
     if ($("member-summary")) $("member-summary").textContent = loggedIn
-      ? "Đã đăng nhập. Bạn có thể cập nhật tên hiển thị trên bảng xếp hạng từ Hồ sơ."
+      ? "Mỗi tài khoản có chương trình và tiến độ riêng."
       : "Đăng nhập để đồng bộ điểm học và xem bảng xếp hạng.";
-    if (loggedIn) {
+    if (loggedIn && changed) {
       status("Đã đăng nhập. Đang khôi phục tiến độ học riêng tư...");
-      if (loadedUserId !== activeUser.id) {
-        loadedUserId = activeUser.id;
-        restoreProgress();
-      }
-      if ($("member-leaderboard")) window.setTimeout(() => refreshLeaderboard(true), 0);
-    } else {
-      loadedUserId = null;
-      if (typeof window.lbd === "function" && $("member-leaderboard")) window.lbd();
+      restoreProgress(userId, accountVersion);
+    } else if (!loggedIn && changed && signupName()) {
+      signupName().hidden = true;
+      signupName().value = "";
     }
   }
 
@@ -79,7 +112,7 @@
       const { data, error } = await client.auth.getSession();
       if (error) throw error;
       setSignedIn(data.session?.user || null);
-      client.auth.onAuthStateChange((_event, session) => setSignedIn(session?.user || null));
+      client.auth.onAuthStateChange((_event, session) => setTimeout(() => setSignedIn(session?.user || null), 0));
     } catch (error) {
       status("Không kết nối được Supabase. Hãy kiểm tra cấu hình và thử tải lại.");
       console.warn("Supabase initialization failed", error?.message || error);
@@ -94,6 +127,15 @@
       else status("Đã đăng xuất.");
       return;
     }
+    const nameInput = signupName();
+    if (action === "signup" && nameInput?.hidden) {
+      nameInput.hidden = false;
+      nameInput.focus();
+      status("Chọn tên hiển thị. Tên này sẽ tự xuất hiện trên bảng xếp hạng sau khi đăng nhập.");
+      return;
+    }
+    const name = cleanName(nameInput?.value);
+    if (action === "signup" && !name) { status("Nhập tên hiển thị để tạo tài khoản."); return; }
     const email = ($("member-email")?.value || "").trim();
     const password = $("member-password")?.value || "";
     if (!email || !password) { status("Nhập email và mật khẩu để tiếp tục."); return; }
@@ -102,7 +144,7 @@
     let result;
     try {
       result = action === "signup"
-        ? await client.auth.signUp({ email, password })
+        ? await client.auth.signUp({ email, password, options: { data: { leaderboard_name: name } } })
         : await client.auth.signInWithPassword({ email, password });
     } catch {
       status("Dịch vụ đăng nhập chưa phản hồi. Hãy thử lại sau.");
@@ -145,6 +187,7 @@
     clearTimeout(timer);
     if (!activeUser || !client) return;
     if (loading) { syncPending = true; return; }
+    if (!progressReady) return;
     timer = setTimeout(syncProfile, 800);
   }
 
@@ -156,39 +199,48 @@
     return copy;
   }
 
-  async function restoreProgress() {
-    if (!activeUser || !client) return;
+  async function restoreProgress(userId, version) {
     loading = true;
     try {
       const { data, error } = await client.from("member_progress")
-        .select("learning_state").eq("user_id", activeUser.id).maybeSingle();
+        .select("learning_state").eq("user_id", userId).maybeSingle();
+      if (version !== accountVersion) return;
       if (error) throw error;
-      if (data?.learning_state && typeof data.learning_state === "object") {
+      if (!syncPending && data?.learning_state && typeof data.learning_state === "object") {
         const current = state();
         const profile = { name: current.name, unit: current.unit, avPhoto: current.avPhoto };
         const merged = { ...current, ...data.learning_state, ...profile };
         if (JSON.stringify(current) !== JSON.stringify(merged)) {
-          if (typeof window.restoreMemberState === "function") {
-            window.restoreMemberState(merged);
-          } else {
-            localStorage.setItem("me", JSON.stringify(merged));
-          }
+          window.restoreMemberState?.(merged);
         }
         status("Đã khôi phục tiến độ học.");
-      } else status("Tiến độ trên thiết bị sẽ được lưu riêng vào tài khoản này.");
+      } else status("Tiến độ sẽ được lưu riêng vào tài khoản này.");
+      if (!accountName) {
+        const previous = await client.from("member_scores").select("nickname").eq("user_id", userId).maybeSingle();
+        if (version !== accountVersion) return;
+        if (previous.error) console.warn("Leaderboard name lookup failed", previous.error.message);
+        accountName = cleanName(previous.data?.nickname);
+        window.setAccountDisplayName?.(accountName);
+      }
+      progressReady = true;
+      updateLegacyNameForm();
     } catch (error) {
-      status("Chưa khôi phục được tiến độ. Hãy kiểm tra bảng member_progress trong Supabase.");
+      if (version !== accountVersion) return;
+      status("Chưa tải được tiến độ. Hãy mở lại ứng dụng để thử lại.");
       console.warn("Learning progress restore failed", error?.message || error);
     } finally {
-      loading = false;
-      queueSync();
+      if (version === accountVersion) {
+        loading = false;
+        queueSync();
+      }
     }
   }
 
   async function syncProfile() {
-    if (!activeUser || !client || loading) return;
+    if (!activeUser || !client || loading || !progressReady) return;
+    const version = accountVersion;
     const userId = activeUser.id;
-    const profileName = pendingProfileName();
+    const profileName = accountName;
     syncPending = false;
     loading = true;
     const s = state();
@@ -218,6 +270,7 @@
         scoreRequest
       ]);
       const { error } = scoreResult;
+      if (version !== accountVersion) return;
       if (error) throw error;
       const key = profileNameKey(userId);
       if (profileName && localStorage.getItem(key) === profileName) {
@@ -227,13 +280,15 @@
       if (progressResult.error) throw progressResult.error;
       if (activeUser?.id === userId && $("member-leaderboard")) await refreshLeaderboard(true);
     } catch (error) {
-      if (profileName && activeUser?.id === userId && localStorage.getItem(profileNameKey(userId)) === profileName) {
-        window.toast?.("Chưa cập nhật được bảng xếp hạng. Mở lại ứng dụng để thử lại.");
+      if (profileName && version === accountVersion) {
+        status("Chưa cập nhật được bảng xếp hạng. Mở lại ứng dụng để thử lại.");
       }
       console.warn("Score sync failed", error?.message || error);
     } finally {
-      loading = false;
-      if (syncPending) queueSync();
+      if (version === accountVersion) {
+        loading = false;
+        if (syncPending) queueSync();
+      }
     }
   }
 
@@ -259,6 +314,7 @@
     if (leaderboardLoading) return;
     if (!$("member-leaderboard")) return;
     if (!force && Date.now() - leaderboardRefreshAt < 60 * 60 * 1000) return;
+    const version = accountVersion;
     leaderboardLoading = true;
     const context = typeof window.getBoardContext === "function" ? window.getBoardContext() : { course: "en", period: "xp" };
     const lao = context.course === "lo";
@@ -272,7 +328,7 @@
       if (context.period === "w") query = query.eq(weekColumn, week());
       const { data, error } = await query;
       if (error) throw error;
-      if (!$("member-leaderboard")) return;
+      if (version !== accountVersion || !$("member-leaderboard")) return;
       leaderboardRefreshAt = Date.now();
       const rows = (data || []).map((row) => ({
         id: row.user_id, nick: row.nickname, av: row.avatar, xp: row.xp,
@@ -282,18 +338,18 @@
       if (typeof window.setLeaderboardRows === "function") window.setLeaderboardRows(rows, lao ? "lo" : "en");
       if (typeof window.lbd === "function") window.lbd();
     } catch (error) {
+      if (version !== accountVersion) return;
       status("Chưa tải được bảng xếp hạng. Hãy kiểm tra bảng member_scores trong Supabase.");
       console.warn("Leaderboard query failed", error?.message || error);
-    } finally { leaderboardLoading = false; }
+    } finally { if (version === accountVersion) leaderboardLoading = false; }
   }
 
   function open() {
     if ($("member-dialog")) $("member-dialog").style.display = "flex";
-    if (activeUser) status("Đã đăng nhập. Mở Hồ sơ để cập nhật tên trên bảng xếp hạng.");
   }
   function close() { if ($("member-dialog")) $("member-dialog").style.display = "none"; }
 
-  window.MemberCloud = { open, close, auth, queueSync, publishProfileName, manager: () => status("Chức năng quản lý dành riêng cho chủ ứng dụng.") };
+  window.MemberCloud = { open, close, auth, queueSync, saveAccountName, manager: () => status("Chức năng quản lý dành riêng cho chủ ứng dụng.") };
   window.refreshLeaderboard = refreshLeaderboard;
   window.addEventListener("DOMContentLoaded", start, { once: true });
   if (document.readyState !== "loading") start();
