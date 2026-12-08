@@ -349,7 +349,25 @@
   }
   function close() { if ($("member-dialog")) $("member-dialog").style.display = "none"; }
 
-  window.MemberCloud = { open, close, auth, queueSync, saveAccountName, manager: () => status("Chức năng quản lý dành riêng cho chủ ứng dụng.") };
+  async function requestLaoAudio(text, signal) {
+    const { data } = client ? await client.auth.getSession() : {};
+    const token = data?.session?.access_token;
+    if (!token) throw new Error("Hãy đăng nhập để dùng giọng tiếng Lào online.");
+    const response = await fetch("/api/lao-speech", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ text }),
+      signal,
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(body?.error || "Giọng tiếng Lào online hiện chưa khả dụng.");
+    }
+    if (!response.headers.get("Content-Type")?.startsWith("audio/")) throw new Error("Giọng tiếng Lào online hiện chưa khả dụng.");
+    return response.arrayBuffer();
+  }
+
+  window.MemberCloud = { open, close, auth, queueSync, saveAccountName, requestLaoAudio, manager: () => status("Chức năng quản lý dành riêng cho chủ ứng dụng.") };
   window.refreshLeaderboard = refreshLeaderboard;
   window.addEventListener("DOMContentLoaded", start, { once: true });
   if (document.readyState !== "loading") start();

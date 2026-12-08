@@ -17,5 +17,9 @@ Set these Pages environment variables for Production (and Preview only if you wa
 - `SUPABASE_URL`: `https://qzwcnznbfabyxshsatmp.supabase.co`
 - `SUPABASE_PUBLISHABLE_KEY`: the Supabase publishable client key
 - `OPENAI_API_KEY`: needed only for the AI chat and voice transcription features
+- `AZURE_SPEECH_REGION`: the region of an Azure Speech resource (for example, `southeastasia` if the resource is there).
+- `AZURE_SPEECH_KEY`: add the key for the same resource as an encrypted Cloudflare Pages secret. Keep it out of browser configuration, GitHub and chat.
+
+Lao pronunciation and AI replies use the browser's Lao voice when available, or Azure's `lo-LA-KeomanyNeural` voice via `POST /api/lao-speech`. The online route verifies a Supabase session and sends only the Lao text to Azure Speech. Configure a usage limit appropriate to the Speech resource before enabling it and apply a Cloudflare rate-limiting rule to `/api/lao-speech` where available. After changing environment settings, deploy again. On the production URL, sign in and test a phrase using a browser without a Lao voice to verify Azure playback.
 
 The config endpoint returns the Supabase URL and publishable key to browsers. This key is meant for client use; the SQL policies restrict score access to signed-in users and each user can write only their own row. Do not add a Supabase secret/service-role key here.
