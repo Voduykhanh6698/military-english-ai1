@@ -258,6 +258,73 @@ input{background:#fff;border:1px solid #b7dce2;box-shadow:inset 0 0 12px #53e0d0
 @media(prefers-reduced-motion:reduce){.home-welcome:before,.home-quick button:after,.ai-status:before{animation:none!important;transition:none!important}}
 
 
+/* Light course palette */
+body{
+  background-color:#eaf3fb;
+  background-image:
+    radial-gradient(ellipse at 5% 0%,#bfece7 0%,transparent 43%),
+    radial-gradient(ellipse at 97% 26%,#dcd8fb 0%,transparent 42%),
+    linear-gradient(160deg,#eaf7fa 0%,#edf1fb 63%,#e5f3f2 100%);
+}
+.home-welcome{
+  background:linear-gradient(125deg,#173b77 0%,#22578d 44%,#147647 100%);
+  border-color:#578cc4;
+  box-shadow:0 12px 26px #264d8438;
+}
+.card{
+  background:linear-gradient(145deg,#fbfeff,#eaf5fc);
+  border-color:#bfd9e8;
+  border-left-color:#549bc5;
+}
+button.course-choice{
+  margin-top:8px;
+  padding:13px 15px;
+  border:1px solid var(--tile-border);
+  color:#19364e;
+  box-shadow:0 4px 12px #24457614;
+  font-weight:750;
+}
+#app button.course-choice{border-left:4px solid #426ea4}
+button.course-choice small{color:#425b73;font-weight:500}
+button.course-choice,.home-quick button,#app .grid button{
+  --tile-start:#dcecfb;
+  --tile-end:#edf5ff;
+  --tile-border:#aecae4;
+  background:linear-gradient(135deg,var(--tile-start),var(--tile-end));
+  border-color:var(--tile-border);
+}
+button.course-lao,.home-quick button:nth-child(4n+2),#app .grid button:nth-child(4n+2){
+  --tile-start:#c8eee3;
+  --tile-end:#e6f7f1;
+  --tile-border:#9bccbd;
+}
+#app button.course-lao{border-left-color:#29836c}
+.home-quick button:nth-child(4n+3),#app .grid button:nth-child(4n+3){
+  --tile-start:#e6def9;
+  --tile-end:#f3efff;
+  --tile-border:#c7b9e7;
+}
+button.course-ranking,.home-quick button:nth-child(4n+4),#app .grid button:nth-child(4n+4){
+  --tile-start:#f9e5bc;
+  --tile-end:#fff3dc;
+  --tile-border:#dec28a;
+}
+#app button.course-ranking{border-left-color:#b07620;text-align:center}
+.home-stats>div,.profile-stat{
+  background:linear-gradient(145deg,#d9eee8,#f0faf6);
+  border-color:#accfc5;
+}
+.home-stats>div:nth-child(even),.profile-stat:nth-child(even){
+  background:linear-gradient(145deg,#e1e8fc,#f0f3ff);
+  border-color:#bccbed;
+}
+#app .home-profile-mini{background:linear-gradient(120deg,#dfebfa,#edf5fd);border-color:#adc8e5}
+#app .lao-ai-promo{background:linear-gradient(135deg,#cdeee5,#e5e2fc);border-color:#b0c5de}
+.course-choice:focus-visible,.home-quick button:focus-visible,#app .grid button:focus-visible{
+  outline:3px solid #24568e;
+  outline-offset:2px;
+}
+
 /* ===== AI Voice conversation screen ===== */
 .voice-panel{padding:8px 0}.voice-core{width:180px;height:180px;margin:10px auto 16px;border-radius:50%;display:grid;place-items:center;position:relative;background:radial-gradient(circle,#0c5964,#102b3a 66%,#07151f);border:1px solid #43e4d955;box-shadow:0 0 30px #28d3c322,inset 0 0 24px #33c9c21a}.voice-orbit{position:absolute;inset:12px;border:1px dashed #59e7d966;border-radius:50%;animation:aiOrbit 18s linear infinite}.voice-bot{font-size:70px;z-index:1;filter:drop-shadow(0 0 15px #47e5d6);animation:botFloat 2.5s ease-in-out infinite}.voice-pulse{position:absolute;inset:-5px;border-radius:50%;border:2px solid #42e0d3;opacity:0;transform:scale(.94)}.voice-pulse.on{animation:voicePulse 1.5s ease-out infinite}@keyframes voicePulse{0%{opacity:.7;transform:scale(.92)}100%{opacity:0;transform:scale(1.2)}}.voice-title{text-align:center;font:800 12px monospace;letter-spacing:2px;color:var(--ac);margin:8px}.voice-status{text-align:center;font-weight:700;margin:10px 0 16px;color:var(--ac)}.voice-caption{border:1px solid var(--line);border-radius:16px;padding:13px;margin:9px 0;background:var(--card);box-shadow:var(--shadow)}.voice-caption small{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--ac)}.voice-caption div{margin-top:6px;font-size:15px;line-height:1.5}.voice-caption.ai{border-left:3px solid #28bfc1}.voice-caption.vi{border-left:3px solid #f0c44b}.voice-caption.fix{border-left:3px solid #8b80dc}.voice-controls{display:flex;gap:8px;margin:10px 0}.voice-controls button{flex:1}.voice-controls .pri{min-height:52px}
 .home-profile-mini{display:flex;align-items:center;gap:12px;padding:13px 15px;margin:8px 0 12px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:var(--shadow);cursor:pointer}.home-profile-avatar{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:var(--ac2);font-size:25px;overflow:hidden;flex:none}.home-profile-copy{display:flex;flex:1;min-width:0;flex-direction:column;line-height:1.35}.home-profile-copy small{font-size:10px;font-weight:800;letter-spacing:1px}.home-profile-copy b{font-size:16px;color:var(--tx)}.home-profile-copy span{font-size:12px;color:var(--mu);overflow-wrap:anywhere}.home-profile-arrow{font-size:25px;color:var(--ac)}.profile-unit{font-size:12px;color:#e8efda;margin-top:2px;overflow-wrap:anywhere}.ai-helmet{position:absolute;left:5px;top:2px;width:76px;height:31px;z-index:5;border:2px solid #c5d18b;border-radius:40px 40px 10px 10px;background:linear-gradient(145deg,#718547,#344b2a 72%);box-shadow:inset 0 4px 6px #ffffff25,0 3px 5px #0005}.ai-helmet:after{content:"";position:absolute;left:-5px;right:-5px;bottom:-2px;height:7px;border-radius:8px;background:linear-gradient(#8da257,#4b6332);border:1px solid #c5d18b}.ai-helmet i{position:absolute;z-index:1;left:31px;top:1px;font-style:normal;font-size:15px;color:#edcf68;text-shadow:0 1px 3px #17210e}.ai-head{background:linear-gradient(145deg,#b4c396,#718459);border-color:#c2d09e;box-shadow:inset 0 -7px 0 #52683a}.ai-face{background:#1a2d22;border:1px solid #a3ba76}.ai-eye{background:#b7db70;box-shadow:0 0 7px #b7db70}.ai-mouth{background:#d0dcaa}.ai-body{left:21px;top:69px;width:46px;height:25px;border-radius:9px 9px 7px 7px;background:repeating-linear-gradient(135deg,#526a38 0 6px,#667c42 6px 12px,#354c2a 12px 17px);border:2px solid #a5b87b;box-shadow:inset 0 0 0 3px #314828}.ai-body:before,.ai-body:after{background:repeating-linear-gradient(135deg,#71844b 0 5px,#425b31 5px 10px);border:1px solid #9aac70}.ai-vest{position:absolute;z-index:1;left:7px;right:7px;top:2px;bottom:2px;border-radius:5px;background:linear-gradient(90deg,#4e6334,#76864a 45%,#42562e);border:1px solid #b5c382}.ai-vest:before,.ai-vest:after{content:"";position:absolute;top:9px;width:9px;height:7px;border-radius:2px;background:#a19a5b;border:1px solid #c2b979}.ai-vest:before{left:3px}.ai-vest:after{right:3px}.ai-badge{z-index:2;left:17px;top:4px;width:9px;height:10px;border-radius:2px;background:#e2c65f;box-shadow:0 0 3px #e2c65f}.ai-robot-copy strong{letter-spacing:.15px}.lao-ai-promo{display:flex;align-items:center;gap:14px;margin:12px 0;padding:16px;border:1px solid rgba(54,143,128,.35);border-radius:18px;background:linear-gradient(135deg,rgba(48,156,137,.16),rgba(112,180,229,.13),rgba(255,255,255,.07));box-shadow:0 10px 24px rgba(20,90,80,.12);overflow:hidden;position:relative}.lao-ai-visual{width:90px;min-width:90px;height:90px;display:flex;align-items:center;justify-content:center;position:relative;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.85),rgba(96,197,174,.23));animation:laoGlow 2.8s ease-in-out infinite}.lao-ai-mascot{font-size:48px;filter:drop-shadow(0 5px 4px rgba(0,0,0,.16));animation:laoFloat 2.4s ease-in-out infinite}.lao-ai-spark{position:absolute;color:#e4ad39;font-size:19px;animation:laoTwinkle 1.8s ease-in-out infinite}.lao-ai-spark:first-child{left:7px;top:9px}.lao-ai-spark:last-child{right:8px;bottom:10px;animation-delay:.7s}.lao-ai-copy{display:flex;flex-direction:column;gap:5px;min-width:0}.lao-ai-copy>small{font-weight:800;letter-spacing:.08em;color:var(--ac)}.lao-ai-copy>b{font-size:17px}.lao-ai-copy>span{font-size:13px;opacity:.8}.lao-ai-copy button{align-self:flex-start;margin-top:5px}.lao-ai-promo:after{content:"";position:absolute;inset:-60% auto -60% -35%;width:25%;transform:rotate(20deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.3),transparent);animation:laoShimmer 5s ease-in-out infinite;pointer-events:none}@keyframes laoFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}@keyframes laoGlow{0%,100%{box-shadow:0 0 0 0 rgba(66,172,151,.08)}50%{box-shadow:0 0 0 9px rgba(66,172,151,.10)}}@keyframes laoTwinkle{0%,100%{transform:scale(.75) rotate(0);opacity:.55}50%{transform:scale(1.2) rotate(24deg);opacity:1}}@keyframes laoShimmer{0%,55%{left:-35%}85%,100%{left:130%}}@media(max-width:480px){.lao-ai-promo{gap:10px;padding:13px}.lao-ai-visual{width:70px;min-width:70px;height:70px}.lao-ai-mascot{font-size:39px}.lao-ai-copy>b{font-size:15px}}@media(prefers-reduced-motion:reduce){.lao-ai-visual,.lao-ai-mascot,.lao-ai-spark,.lao-ai-promo:after{animation:none}}</style></head><body><div id="app"></div><div id="toast"></div><script>
@@ -485,7 +552,7 @@ function laoReadAI(index){
 }
 function laoPhrases(){G={q:"",cat:"Tất cả",page:0};laoPhraseView()}
 function laoPhraseView(){const q=(G.q||"").trim().toLocaleLowerCase(),cats=["Tất cả",...new Set(LAO_PHRASES.map(x=>x.cat))],list=LAO_PHRASES.filter(x=>(G.cat==="Tất cả"||x.cat===G.cat)&&(!q||`${x.lo} ${x.say} ${x.pron} ${x.vi} ${x.cat}`.toLocaleLowerCase().includes(q))),size=12,pages=Math.max(1,Math.ceil(list.length/size));G.page=Math.max(0,Math.min(G.page||0,pages-1));const shown=list.slice(G.page*size,(G.page+1)*size);shell(`<div class=card><b>🗣️ ${LAO_PHRASES.length} câu mẫu thường gặp</b><input id=phraseSearch value="${esc(G.q)}" placeholder="Tìm câu tiếng Lào, phiên âm hoặc nghĩa…" oninput="G.q=this.value;G.page=0;laoPhraseView()"><select onchange="G.cat=this.value;G.page=0;laoPhraseView()">${cats.map(c=>`<option ${G.cat===c?"selected":""}>${esc(c)}</option>`).join("")}</select><small>${list.length} câu · phiên âm gần đúng, thanh điệu có thể khác.</small></div>`+shown.map(w=>`<div class=card><small>${esc(w.cat)}</small><b style="display:block;font-size:20px">${esc(w.lo)}</b><div><b>Nghĩa:</b> ${esc(w.vi)}</div><small>Phiên âm Việt gần đúng: <b>${esc(w.pron)}</b><br>Latin tham khảo: ${esc(w.say)}</small><div class=row><button onclick="laoSayText('${esc(w.lo)}','${esc(w.say)}')">🔊 Nghe câu</button></div></div>`).join("")+`<div class=row><button ${G.page===0?"disabled":""} onclick="G.page--;laoPhraseView()">← Trước</button><small>Trang ${G.page+1}/${pages}</small><button ${G.page>=pages-1?"disabled":""} onclick="G.page++;laoPhraseView()">Sau →</button></div>`,`🇱🇦 Câu mẫu giao tiếp`);const input=$("#phraseSearch");if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length)}}
-function laoCredits(){shell(`<div class=card><b>Nguồn và ghi công dữ liệu</b><p>• Từ điển tiếng Lào qua Kaikki/Wiktionary (CC BY-SA 4.0): <a href="https://kaikki.org/dictionary/Lao/index.html" target="_blank" rel="noreferrer">Kaikki Lao</a>.</p><p>• Danh sách từ EFEO–CNRS–SOAS, bản điều chỉnh Caroline Dryjanski (CC BY-NC-SA 4.0): <a href="https://zenodo.org/records/15322907" target="_blank" rel="noreferrer">Zenodo dataset</a>.</p><p>• Nghĩa Việt được bổ sung từ thichhoc-dict (CC BY-SA 4.0); dự án ghi rõ các nghĩa này do AI tạo và chưa được người biên tập kiểm duyệt: <a href="https://github.com/thichhoc-org/thichhoc-dict" target="_blank" rel="noreferrer">thichhoc-dict</a>.</p><p>• Giọng đọc trên thiết bị: <a href="https://huggingface.co/facebook/mms-tts-lao" target="_blank" rel="noreferrer">Meta MMS-TTS tiếng Lào</a>, bản chuyển đổi <a href="https://huggingface.co/willwade/mms-tts-multilingual-models-onnx" target="_blank" rel="noreferrer">ONNX của Will Wade</a>, giấy phép <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>.</p><small>Phiên âm Việt gần đúng, không phải IPA và chưa thể hiện đầy đủ thanh điệu. Nội dung có thể cần người biết tiếng Lào rà soát thêm.</small></div><button class=pri onclick="laoHome()">Về phòng học</button>`,`Nguồn dữ liệu tiếng Lào`)}function chooseCourse(){clearInterval(TV);if(G.timer)clearInterval(G.timer);G={};app.innerHTML=hdr()+`<div class=home-welcome style="margin:12px 0"><small>CHỌN CHƯƠNG TRÌNH</small><b>Bạn muốn học ngôn ngữ nào?</b><span>Chọn một khóa để mở giao diện và bài học tương ứng.</span></div><button class="opt" onclick="lbv()" style="text-align:center">🏆 Bảng xếp hạng online</button><button class=opt onclick="selectCourse('lo')">🇱🇦 Tiếng Lào<small style="display:block">Từ cơ bản · giao tiếp · nghe và ôn tập</small></button><button class=opt onclick="selectCourse('en')">🇬🇧 Tiếng Anh quân sự<small style="display:block">Từ vựng · hội thoại · kỹ năng quân sự đời thường</small></button>`}
+function laoCredits(){shell(`<div class=card><b>Nguồn và ghi công dữ liệu</b><p>• Từ điển tiếng Lào qua Kaikki/Wiktionary (CC BY-SA 4.0): <a href="https://kaikki.org/dictionary/Lao/index.html" target="_blank" rel="noreferrer">Kaikki Lao</a>.</p><p>• Danh sách từ EFEO–CNRS–SOAS, bản điều chỉnh Caroline Dryjanski (CC BY-NC-SA 4.0): <a href="https://zenodo.org/records/15322907" target="_blank" rel="noreferrer">Zenodo dataset</a>.</p><p>• Nghĩa Việt được bổ sung từ thichhoc-dict (CC BY-SA 4.0); dự án ghi rõ các nghĩa này do AI tạo và chưa được người biên tập kiểm duyệt: <a href="https://github.com/thichhoc-org/thichhoc-dict" target="_blank" rel="noreferrer">thichhoc-dict</a>.</p><p>• Giọng đọc trên thiết bị: <a href="https://huggingface.co/facebook/mms-tts-lao" target="_blank" rel="noreferrer">Meta MMS-TTS tiếng Lào</a>, bản chuyển đổi <a href="https://huggingface.co/willwade/mms-tts-multilingual-models-onnx" target="_blank" rel="noreferrer">ONNX của Will Wade</a>, giấy phép <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>.</p><small>Phiên âm Việt gần đúng, không phải IPA và chưa thể hiện đầy đủ thanh điệu. Nội dung có thể cần người biết tiếng Lào rà soát thêm.</small></div><button class=pri onclick="laoHome()">Về phòng học</button>`,`Nguồn dữ liệu tiếng Lào`)}function chooseCourse(){clearInterval(TV);if(G.timer)clearInterval(G.timer);G={};app.innerHTML=hdr()+`<div class=home-welcome style="margin:12px 0"><small>CHỌN CHƯƠNG TRÌNH</small><b>Bạn muốn học ngôn ngữ nào?</b><span>Chọn một khóa để mở giao diện và bài học tương ứng.</span></div><button class="opt course-choice course-ranking" onclick="lbv()">🏆 Bảng xếp hạng online</button><button class="opt course-choice course-lao" onclick="selectCourse('lo')">🇱🇦 Tiếng Lào<small style="display:block">Từ cơ bản · giao tiếp · nghe và ôn tập</small></button><button class="opt course-choice" onclick="selectCourse('en')">🇬🇧 Tiếng Anh quân sự<small style="display:block">Từ vựng · hội thoại · kỹ năng quân sự đời thường</small></button>`}
 function selectCourse(c){S.course=c;save();if(c==='lo')laoHome();else englishHome()}
 function home(){if(S.course==='lo')return laoHome();if(S.course==='en')return englishHome();chooseCourse()}
 function laoAIStart(){G={laoAI:1,m:[],busy:0,local:0};G.m.push({r:"a",t:"ສະບາຍດີ! Xin chào, mình là gia sư tiếng Lào AI. Bạn có thể hỏi từ vựng, câu giao tiếp hoặc gửi câu tiếng Lào để mình giải thích."});laoAIView()}
