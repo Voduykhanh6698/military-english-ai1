@@ -1,5 +1,5 @@
--- Public leaderboard data only. Never store email, real name, unit, or learning
--- history in this table. Email/password authentication is handled by Supabase Auth.
+-- Leaderboard display data only, including the optional unit users choose to share.
+-- Do not store email or private learning history here.
 create table if not exists public.member_scores (
   user_id uuid primary key references auth.users (id) on delete cascade,
   nickname text not null check (char_length(nickname) between 1 and 24),
@@ -16,8 +16,13 @@ create table if not exists public.member_scores (
 
 alter table public.member_scores enable row level security;
 
+alter table public.member_scores
+  add column if not exists unit text not null default ''
+  check (char_length(unit) <= 60);
+
 revoke all on public.member_scores from anon;
 grant select on public.member_scores to authenticated;
+grant insert (unit), update (unit) on public.member_scores to authenticated;
 grant insert (user_id, nickname, avatar, xp, weekly_xp, week_key, lao_xp, lao_weekly_xp, lao_week_key, streak, updated_at)
   on public.member_scores to authenticated;
 grant update (nickname, avatar, xp, weekly_xp, week_key, lao_xp, lao_weekly_xp, lao_week_key, streak, updated_at)
