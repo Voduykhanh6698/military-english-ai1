@@ -10,6 +10,7 @@
   let accountVersion = 0;
   let progressReady = false;
   let accountName = "";
+  let accountUnit = "";
   let leaderboardRefreshAt = 0;
   let leaderboardLoading = false;
   const week = () => typeof window.wk === "function" ? String(window.wk()) : "";
@@ -28,16 +29,34 @@
 
   async function saveAccountName() {
     if (!activeUser || !progressReady || accountName) return;
-    const name = cleanName($("member-existing-name")?.value);
+    await saveAccountProfile($("member-existing-name")?.value, "");
+  }
+
+  async function saveAccountProfile(value, unitValue) {
+    if (!activeUser || !progressReady) {
+      window.toast?.("Hãy đợi tải xong tài khoản rồi thử lại.");
+      return;
+    }
+    const name = cleanName(value);
+    const unit = String(unitValue || "").trim().slice(0, 60);
     if (!name) { status("Nhập tên hiển thị để xuất hiện trên bảng xếp hạng."); return; }
     const version = accountVersion;
     try {
-      const { data, error } = await client.auth.updateUser({ data: { leaderboard_name: name } });
+      const { error } = await saveLeaderboardRow(activeUser.id, { nickname: name, unit }, name);
       if (version !== accountVersion) return;
       if (error) throw error;
-      setSignedIn(data.user);
+      accountName = name;
+      accountUnit = unit;
+      window.setAccountDisplayName?.(name, unit);
+      updateLegacyNameForm();
+      status("Đã lưu hồ sơ và cập nhật bảng xếp hạng.");
+      window.toast?.("Đã lưu hồ sơ.");
+      if ($("member-leaderboard")) refreshLeaderboard(true);
     } catch {
-      if (version === accountVersion) status("Chưa lưu được tên tài khoản. Hãy thử lại.");
+      if (version === accountVersion) {
+        status("Chưa lưu được hồ sơ. Hãy thử lại.");
+        window.toast?.("Chưa lưu được hồ sơ. Hãy thử lại.");
+      }
     }
   }
 
@@ -54,18 +73,12 @@
       progressReady = false;
       syncPending = false;
       accountName = cleanName(user?.user_metadata?.leaderboard_name) || cleanName(pendingProfileName());
+      accountUnit = "";
       window.switchMemberAccount?.(userId, accountName);
       leaderboardRefreshAt = 0;
       leaderboardLoading = false;
       if ($("member-existing-name")) $("member-existing-name").value = "";
       if ($("member-password")) $("member-password").value = "";
-    } else if (loggedIn) {
-      const name = cleanName(user.user_metadata?.leaderboard_name);
-      if (name && name !== accountName) {
-        accountName = name;
-        window.setAccountDisplayName?.(accountName);
-        queueSync();
-      }
     }
     updateLegacyNameForm();
     if ($("member-fields")) $("member-fields").style.display = loggedIn ? "none" : "block";
@@ -215,13 +228,14 @@
         }
         status("Đã khôi phục tiến độ học.");
       } else status("Tiến độ sẽ được lưu riêng vào tài khoản này.");
-      if (!accountName) {
-        const previous = await client.from("member_scores").select("nickname").eq("user_id", userId).maybeSingle();
-        if (version !== accountVersion) return;
-        if (previous.error) console.warn("Leaderboard name lookup failed", previous.error.message);
+      const previous = await client.from("member_scores").select("nickname,unit").eq("user_id", userId).maybeSingle();
+      if (version !== accountVersion) return;
+      if (previous.error) throw previous.error;
+      if (previous.data) {
         accountName = cleanName(previous.data?.nickname);
-        window.setAccountDisplayName?.(accountName);
+        accountUnit = previous.data.unit || "";
       }
+      window.setAccountDisplayName?.(accountName, accountUnit);
       progressReady = true;
       updateLegacyNameForm();
     } catch (error) {
@@ -259,7 +273,7 @@
     try {
       const leaderboard = client.from("member_scores");
       const scoreRequest = profileName
-        ? saveLeaderboardProfile(userId, profileName, scores)
+        ? saveLeaderboardRow(userId, scores, profileName)
         : leaderboard.update(scores).eq("user_id", userId);
       const [progressResult, scoreResult] = await Promise.all([
         client.from("member_progress").upsert({
@@ -292,14 +306,13 @@
     }
   }
 
-  async function saveLeaderboardProfile(userId, name, scores) {
-    const fields = { ...scores, nickname: name };
+  async function saveLeaderboardRow(userId, fields, initialName) {
     // Update only mutable columns. An upsert also requests UPDATE on user_id.
     const update = () => client.from("member_scores").update(fields).eq("user_id", userId);
     const existing = await update().select("user_id");
     if (existing.error || existing.data?.length) return existing;
 
-    const inserted = await client.from("member_scores").insert({ ...fields, user_id: userId });
+    const inserted = await client.from("member_scores").insert({ nickname: initialName, ...fields, user_id: userId });
     if (inserted.error?.code === "23505") return update();
     return inserted;
   }
@@ -322,16 +335,21 @@
     const scoreColumn = lao ? (context.period === "w" ? "lao_weekly_xp" : "lao_xp") : (context.period === "w" ? "weekly_xp" : "xp");
     try {
       let query = client.from("member_scores")
-        .select("user_id,nickname,avatar,xp,weekly_xp,week_key,lao_xp,lao_weekly_xp,lao_week_key,streak")
+        .select("user_id,nickname,unit,avatar,xp,weekly_xp,week_key,lao_xp,lao_weekly_xp,lao_week_key,streak")
         .not("nickname", "is", null).neq("nickname", "")
-        .order(scoreColumn, { ascending: false }).limit(20);
+        .order(scoreColumn, { ascending: false }).order("user_id").limit(20);
       if (context.period === "w") query = query.eq(weekColumn, week());
       const { data, error } = await query;
       if (error) throw error;
       if (version !== accountVersion || !$("member-leaderboard")) return;
+      const current = window.getBoardContext?.();
+      if (current && (current.period !== context.period || current.course !== context.course)) {
+        setTimeout(() => refreshLeaderboard(true), 0);
+        return;
+      }
       leaderboardRefreshAt = Date.now();
       const rows = (data || []).map((row) => ({
-        id: row.user_id, nick: row.nickname, av: row.avatar, xp: row.xp,
+        id: row.user_id, nick: row.nickname, unit: row.unit, av: row.avatar, xp: row.xp,
         wxp: row.weekly_xp, wk: row.week_key, laoXP: row.lao_xp,
         laoWxp: row.lao_weekly_xp, laoWk: row.lao_week_key, streak: row.streak
       }));
@@ -367,7 +385,7 @@
     return response.arrayBuffer();
   }
 
-  window.MemberCloud = { open, close, auth, queueSync, saveAccountName, requestLaoAudio, manager: () => status("Chức năng quản lý dành riêng cho chủ ứng dụng.") };
+  window.MemberCloud = { open, close, auth, queueSync, saveAccountName, saveAccountProfile, requestLaoAudio, manager: () => status("Chức năng quản lý dành riêng cho chủ ứng dụng.") };
   window.refreshLeaderboard = refreshLeaderboard;
   window.addEventListener("DOMContentLoaded", start, { once: true });
   if (document.readyState !== "loading") start();
